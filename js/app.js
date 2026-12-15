@@ -120,27 +120,65 @@ function defaultStore() {
   };
 }
 
+function normalizeStore(parsed) {
+  if (!parsed || !Array.isArray(parsed.workers) || !parsed.workers.length) return null;
+  const workers = parsed.workers
+    .filter((worker) => worker && worker.id && worker.name)
+    .map((worker) => ({
+      id: String(worker.id),
+      name: String(worker.name).trim() || "Sin nombre",
+      calendar: normalizeCalendar(worker.calendar)
+    }));
+  if (!workers.length) return null;
+  let activeId = parsed.activeId;
+  if (!workers.some((worker) => worker.id === activeId)) activeId = workers[0].id;
+  return { activeId, workers };
+}
+
 function loadStore() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultStore();
-    const parsed = JSON.parse(raw);
-    if (!parsed || !Array.isArray(parsed.workers) || !parsed.workers.length) return defaultStore();
-    parsed.workers = parsed.workers
-      .filter((worker) => worker && worker.id && worker.name)
-      .map((worker) => ({
-        id: String(worker.id),
-        name: String(worker.name).trim() || "Sin nombre",
-        calendar: normalizeCalendar(worker.calendar)
-      }));
-    if (!parsed.workers.length) return defaultStore();
-    if (!parsed.workers.some((worker) => worker.id === parsed.activeId)) {
-      parsed.activeId = parsed.workers[0].id;
-    }
-    return parsed;
+    return normalizeStore(JSON.parse(raw)) || defaultStore();
   } catch {
     return defaultStore();
   }
+}
+
+function exportBackup() {
+  syncActiveWorkerCalendar();
+  const payload = { version: 2, exportedAt: new Date().toISOString(), ...store };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const link = document.createElement("a");
+  const stamp = isoFromDate(new Date());
+  link.href = URL.createObjectURL(blob);
+  link.download = `calendario-laboral-${stamp}.json`;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+function importBackupFile(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      const next = normalizeStore(parsed);
+      if (!next) throw new Error("el archivo no trae trabajadores válidos");
+      const ok = confirm(
+        "Se sustituyen todos los trabajadores y marcas de este navegador por los de la copia. ¿Continuar?"
+      );
+      if (!ok) return;
+      store = next;
+      state = activeWorker().calendar;
+      selected = firstOpenDay(state.year);
+      saveState();
+      refresh();
+    } catch (error) {
+      alert(`No se pudo importar la copia: ${error.message || error}`);
+    }
+  };
+  reader.readAsText(file, "UTF-8");
 }
 
 function activeWorker() {
@@ -1089,6 +1127,20 @@ $("workerRename").addEventListener("click", () => {
 
 $("workerDelete").addEventListener("click", () => {
   deleteWorker();
+});
+
+$("exportBackup").addEventListener("click", () => {
+  exportBackup();
+});
+
+$("importBackup").addEventListener("click", () => {
+  $("importBackupFile").value = "";
+  $("importBackupFile").click();
+});
+
+$("importBackupFile").addEventListener("change", () => {
+  const file = $("importBackupFile").files?.[0];
+  importBackupFile(file);
 });
 
 annualHoursInput.addEventListener("input", () => {
