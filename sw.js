@@ -1,4 +1,4 @@
-const CACHE = "calendario-laboral-shell-v1";
+const CACHE = "calendario-laboral-shell-v2";
 const ASSETS = [
   "./",
   "./index.html",
