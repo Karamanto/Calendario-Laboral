@@ -44,7 +44,11 @@
       <button type="button" id="workerAdd" class="ghost slim">Añadir</button>
       <button type="button" id="workerRename" class="ghost slim">Renombrar</button>
       <button type="button" id="workerDelete" class="ghost slim worker-delete">Quitar</button>
+      <button type="button" id="exportBackup" class="ghost slim">Exportar copia</button>
+      <button type="button" id="importBackup" class="ghost slim">Importar copia</button>
+      <input id="importBackupFile" type="file" accept="application/json,.json" class="hidden" aria-hidden="true">
     </div>
+    <p id="backupHint" class="hint install-hint">Para llevar el calendario del PC al móvil: exporta la copia aquí, envíala al teléfono (correo, WhatsApp…) e impórtala en la app instalada.</p>
     <p id="installHint" class="hint install-hint hidden"></p>
   </section>
 
