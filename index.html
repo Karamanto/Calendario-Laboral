@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a4550">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Calendario">
+  <meta name="description" content="Calendario laboral personal de Gijón: vacaciones, compensatorios y turnos.">
+  <title>Calendario laboral · Gijón</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,680&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <p class="eyebrow">Gijón · jornada personal</p>
+      <h1>Calendario laboral</h1>
+    </div>
+    <div class="year-switch" aria-label="Año">
+      <button type="button" id="prevYear" class="year-btn" aria-label="Año anterior">‹</button>
+      <span id="yearLabel" class="year-label">2027</span>
+      <button type="button" id="nextYear" class="year-btn" aria-label="Año siguiente">›</button>
+    </div>
+    <div class="top-actions">
+      <button type="button" id="goToday" class="ghost">Ir a hoy</button>
+      <button type="button" id="printBtn" class="ghost">Imprimir</button>
+    </div>
+  </header>
+
+  <section class="worker-bar" aria-label="Trabajadores">
+    <label class="field worker-field">
+      <span>Trabajador</span>
+      <select id="workerSelect" aria-label="Elegir trabajador"></select>
+    </label>
+    <div class="worker-actions">
+      <input id="workerName" type="text" maxlength="60" placeholder="Nombre nuevo" aria-label="Nombre del trabajador">
+      <button type="button" id="workerAdd" class="ghost slim">Añadir</button>
+      <button type="button" id="workerRename" class="ghost slim">Renombrar</button>
+      <button type="button" id="workerDelete" class="ghost slim worker-delete">Quitar</button>
+    </div>
+    <p id="installHint" class="hint install-hint hidden"></p>
+  </section>
+
+  <section class="conditions" aria-label="Condiciones de la jornada">
+    <label class="field">
+      <span>Jornada anual</span>
+      <span class="input-wrap"><input id="annualHours" type="number" min="1" max="2500" step="1"> h</span>
+    </label>
+    <label class="field">
+      <span>Horas por día</span>
+      <span class="input-wrap"><input id="hoursPerDay" type="number" min="1" max="12" step="0.25"> h</span>
+    </label>
+    <label class="field">
+      <span>Vacaciones</span>
+      <span class="input-wrap"><input id="vacationAllowance" type="number" min="0" max="60" step="1"> días</span>
+    </label>
+    <label class="field">
+      <span>Tipo de jornada</span>
+      <select id="scheduleMode">
+        <option value="normal">Mañana, de lunes a viernes</option>
+        <option value="rotation">2 semanas de mañana y 1 de tarde</option>
+        <option value="shifts">Turnos 7-2-7-3-5-4</option>
+      </select>
+    </label>
+    <label class="field hidden" id="cycleStartField">
+      <span id="cycleStartLabel">Empieza el ciclo</span>
+      <input id="cycleStart" type="date">
+    </label>
+    <label class="field hidden" id="summerEndField">
+      <span>Último día de tarde en junio</span>
+      <input id="summerEnd" type="date">
+    </label>
+    <label class="field hidden" id="summerStartField">
+      <span>Primer día de tarde en septiembre</span>
+      <input id="summerStart" type="date">
+    </label>
+    <p id="cycleHint" class="hint hidden"></p>
+  </section>
+
+  <p id="formula" class="formula" aria-live="polite"></p>
+
+  <div class="metrics" aria-label="Resumen del año">
+    <article class="metric">
+      <span>Vacaciones marcadas</span>
+      <strong id="mVacation">0</strong>
+      <small id="mVacationSub"></small>
+    </article>
+    <article class="metric">
+      <span>Compensatorios míos</span>
+      <strong id="mExcess">0</strong>
+      <small id="mExcessSub"></small>
+    </article>
+    <article class="metric">
+      <span>Compensatorios empresa</span>
+      <strong id="mCompany">0</strong>
+      <small id="mCompanySub"></small>
+    </article>
+    <article class="metric">
+      <span>Permisos retribuidos</span>
+      <strong id="mLeave">0</strong>
+      <small>días laborables</small>
+    </article>
+    <article class="metric">
+      <span>Horas de trabajo</span>
+      <strong id="mHours">0</strong>
+      <small id="mHoursSub"></small>
+    </article>
+    <article class="metric">
+      <span>Turnos a trabajar</span>
+      <strong id="mShifts">0</strong>
+      <small id="mShiftsSub"></small>
+    </article>
+  </div>
+
+  <div class="legend" aria-label="Leyenda">
+    <span><i class="swatch morning"></i> Mañana</span>
+    <span><i class="swatch afternoon"></i> Tarde</span>
+    <span><i class="swatch vacation"></i> Vacaciones</span>
+    <span><i class="swatch mine"></i> Compensatorio mío</span>
+    <span><i class="swatch company"></i> Compensatorio empresa</span>
+    <span><i class="swatch leave"></i> Permiso</span>
+    <span><i class="swatch holiday"></i> Festivo</span>
+    <span><i class="swatch worked"></i> Festivo trabajado</span>
+    <span><i class="swatch weekend"></i> <span id="legendRest">Fin de semana</span></span>
+  </div>
+
+  <div class="layout">
+    <main id="calendar" class="calendar" aria-label="Meses del año"></main>
+
+    <aside class="editor" aria-live="polite">
+      <p class="editor-kicker" id="editorKicker">Día</p>
+      <h2 id="editorTitle">Elige un día</h2>
+      <p id="editorStatus" class="editor-status"></p>
+
+      <div id="editorWork" class="editor-block hidden">
+        <p class="block-label">Qué es este día</p>
+        <div class="choice-grid" role="group" aria-label="Tipo de día">
+          <button type="button" data-type="work" class="choice">Trabajo</button>
+          <button type="button" data-type="vacation" class="choice">Vacaciones</button>
+          <button type="button" data-type="excess" data-owner="mine" class="choice">Compensatorio mío</button>
+          <button type="button" data-type="excess" data-owner="company" class="choice">Compensatorio empresa</button>
+          <button type="button" data-type="leave" class="choice">Permiso</button>
+        </div>
+
+        <div id="shiftBlock">
+          <p class="block-label">Turno de ese día</p>
+          <div class="seg" role="group" aria-label="Turno del día">
+            <button type="button" id="dayMorning" class="seg-btn">Mañana</button>
+            <button type="button" id="dayAfternoon" class="seg-btn">Tarde</button>
+          </div>
+          <p class="hint">Sirve para cambiar solo este día. Mañana y tarde tienen las mismas horas.</p>
+        </div>
+        <button type="button" id="makeRest" class="ghost hidden">Este día se descansa</button>
+
+        <label class="note-label" for="dayNote">Nota</label>
+        <input id="dayNote" type="text" maxlength="80" placeholder="Opcional. Por ejemplo: asuntos propios">
+      </div>
+
+      <div id="editorLocked" class="editor-block hidden"></div>
+
+      <div id="holidayTools" class="editor-block hidden"></div>
+
+      <form id="rangeForm" class="editor-block range-form">
+        <p class="block-label">Aplicar a un tramo</p>
+        <div class="range-dates">
+          <label>Desde <input id="rangeFrom" type="date" required></label>
+          <label>Hasta <input id="rangeTo" type="date" required></label>
+        </div>
+        <label class="select-label">Acción
+          <select id="rangeAction">
+            <option value="vacation">Marcar vacaciones</option>
+            <option value="excess-mine">Compensatorio a mi elección</option>
+            <option value="excess-company">Compensatorio de la empresa</option>
+            <option value="leave">Marcar permiso retribuido</option>
+            <option value="work">Volver a día de trabajo</option>
+            <option value="morning">Turno de mañana</option>
+            <option value="afternoon">Turno de tarde</option>
+            <option value="plan-work" class="plan-option" hidden>Marcar día de trabajo</option>
+            <option value="plan-rest" class="plan-option" hidden>Marcar día de descanso</option>
+          </select>
+        </label>
+        <button type="submit" class="solid">Aplicar a días laborables</button>
+        <p id="rangeResult" class="hint"></p>
+      </form>
+
+      <details class="holiday-list" id="holidayDetails">
+        <summary>Festivos de este año</summary>
+        <ul id="holidayList"></ul>
+      </details>
+
+      <button type="button" id="clearMarks" class="text-danger">Borrar marcas del año</button>
+      <p class="save-note">Cada trabajador guarda sus marcas y su jornada en este navegador.</p>
+    </aside>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
